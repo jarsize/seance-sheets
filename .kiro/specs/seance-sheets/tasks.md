@@ -65,6 +65,17 @@ Status key: [ ] not started, [~] in progress, [x] done.
   - _Requirements: 7.1, 7.2, 7.3_
   - Static check done 2026-11-18 (all 10 asset paths 200, title correct, Win Twin link present). Browser check done 2026-11-18 in headless Chrome: sample data, real CSV upload (with quoted commas), real XLSX upload, example questions, table and chart rendering, no console errors. Fresh-clone check done the same day: works from a clean checkout with a plain static server.
 
+- [x] 11. Add answer history and CSV export
+  - Every successful answer is added to an in-memory history list (most recent first) shown below the results panel.
+  - Each history entry is a clickable button that re-runs the question against the current dataset.
+  - A "Clear history" button empties the list and hides the history panel.
+  - A "Download CSV" button in the results panel header downloads the current answer table as a client-side Blob CSV.
+  - Single-value answers export as a one-row CSV containing the question text and the value.
+  - The Download CSV button is hidden when there is no answer or the answer table is empty.
+  - js/query-engine.js was not modified; all new logic lives in js/app.js.
+  - _Requirements: 5.1, 5.2 (new: history), 5.5 (new: export)_
+  - Done 2026-12-01.
+
 - [ ] 10. Prepare the repo for submission
   - Public GitHub repo under @jarsize with MIT license, README, and this .kiro directory
   - GitHub Pages live and serving the app

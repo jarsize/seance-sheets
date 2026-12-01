@@ -72,7 +72,7 @@ favicon.svg                 Ghost favicon
 
 ## Kiro
 
-This project was built with spec-driven development in Kiro: the spec lives in `.kiro/specs/seance-sheets/` (requirements, design, tasks), steering docs in `.kiro/steering/`, and agent hooks in `.kiro/hooks/`. See `docs/kiro-usage.md` for the full write-up of which Kiro features were used and how they shaped the build.
+This project was built with spec-driven development in Kiro: the spec lives in `.kiro/specs/seance-sheets/` (requirements, design, tasks), steering docs in `.kiro/steering/`, and agent hooks in `.kiro/hooks/`. A headless Kiro CLI session on 2026-12-01 implemented the answer history and CSV export feature (task 11) from that spec; the session log is at `docs/kiro-session-2026-12-01.jsonl`. See `docs/kiro-usage.md` for the full write-up of which Kiro features were used and how they shaped the build.
 
 ## License
 

@@ -1,4 +1,4 @@
-// Séance Sheets app logic: file loading, preview, asking, and rendering.
+// Séance Sheets app logic: file loading, preview, asking, rendering, history, and CSV export.
 // Runs entirely in the browser. The query engine lives in js/query-engine.js.
 
 (function () {
@@ -23,12 +23,21 @@
   const helpPanel = $('help-panel');
   const helpMessage = $('help-message');
   const helpList = $('help-list');
+  const downloadCsvButton = $('download-csv-button');
+  const historyPanel = $('history-panel');
+  const historyList = $('history-list');
+  const clearHistoryButton = $('clear-history-button');
 
   let columns = [];
   let rows = [];
   let chart = null;
   let datasetName = '';
   let isSampleDataset = false;
+
+  // History: array of question strings, oldest first.
+  let questionHistory = [];
+  // The last successful result, used by the CSV export.
+  let lastResult = null;
 
   const CHART_COLORS = [
     '#7cffb2', '#a78bfa', '#ff8c1a', '#38bdf8', '#f472b6',
@@ -92,6 +101,7 @@
     rows = [];
     datasetName = '';
     isSampleDataset = false;
+    lastResult = null;
     if (chart) { chart.destroy(); chart = null; }
     questionInput.value = '';
     questionInput.disabled = true;
@@ -101,6 +111,7 @@
     preview.classList.add('hidden');
     resultsPanel.classList.add('hidden');
     helpPanel.classList.add('hidden');
+    downloadCsvButton.classList.add('hidden');
     $('reset-button').classList.add('hidden');
     renderChips();
   }
@@ -201,6 +212,96 @@
     questionInput.focus();
   }
 
+  // ---- History ----------------------------------------------------------
+
+  // Adds a question to the history list (most recent first in the display)
+  // and shows the history panel. Duplicate consecutive questions are not
+  // added again.
+  function addToHistory(question) {
+    if (questionHistory.length && questionHistory[questionHistory.length - 1] === question) return;
+    questionHistory.push(question);
+    renderHistory();
+  }
+
+  function renderHistory() {
+    if (!questionHistory.length) {
+      historyPanel.classList.add('hidden');
+      return;
+    }
+    historyList.innerHTML = '';
+    // Display most recent first by iterating in reverse.
+    for (let i = questionHistory.length - 1; i >= 0; i--) {
+      const q = questionHistory[i];
+      const li = document.createElement('li');
+      li.className = 'history-item';
+      const numSpan = document.createElement('span');
+      numSpan.className = 'history-item-num';
+      numSpan.textContent = (i + 1) + '.';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = q;
+      btn.addEventListener('click', () => ask(q));
+      li.appendChild(numSpan);
+      li.appendChild(btn);
+      historyList.appendChild(li);
+    }
+    historyPanel.classList.remove('hidden');
+  }
+
+  function clearHistory() {
+    questionHistory = [];
+    historyList.innerHTML = '';
+    historyPanel.classList.add('hidden');
+  }
+
+  // ---- CSV export -------------------------------------------------------
+
+  // Escapes a single CSV cell value: wraps in quotes if the value contains
+  // a comma, double quote, or newline, and doubles any embedded double quotes.
+  function csvCell(value) {
+    const s = value === null || value === undefined ? '' : String(value);
+    if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+
+  // Builds a CSV string from an array of header strings and an array of
+  // row arrays.
+  function buildCsv(headers, dataRows) {
+    const lines = [];
+    lines.push(headers.map(csvCell).join(','));
+    dataRows.forEach((row) => lines.push(row.map(csvCell).join(',')));
+    return lines.join('\r\n');
+  }
+
+  // Downloads a string as a file by creating a temporary anchor element
+  // and clicking it.
+  function downloadBlob(text, filename) {
+    const blob = new Blob([text], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function downloadCurrentAnswer() {
+    if (!lastResult) return;
+    const filename = 'seance-answer.csv';
+    // Single-value answers: one-row CSV with the question and the value.
+    if (lastResult.scalar !== null && lastResult.rows.length === 1 && lastResult.rows[0].length === 1) {
+      const csv = buildCsv(['Question', lastResult.headers[0]], [[lastResult.question, lastResult.rows[0][0]]]);
+      downloadBlob(csv, filename);
+      return;
+    }
+    const csv = buildCsv(lastResult.headers, lastResult.rows);
+    downloadBlob(csv, filename);
+  }
+
+  // -----------------------------------------------------------------------
+
   function ask(question) {
     const q = (question || '').trim();
     if (!q) return;
@@ -208,6 +309,8 @@
     const result = SeanceQuery.answerQuestion(rows, columns, q, { useSampleExamples: isSampleDataset });
     if (!result.ok) {
       resultsPanel.classList.add('hidden');
+      downloadCsvButton.classList.add('hidden');
+      lastResult = null;
       helpMessage.textContent = result.message;
       helpList.innerHTML = result.examples.map((ex) =>
         '<li><button type="button" data-question="' + escapeHtml(ex) + '">' + escapeHtml(ex) + '</button></li>'
@@ -234,6 +337,18 @@
     }
     renderChart(result.chart);
     resultsPanel.classList.remove('hidden');
+
+    // Store the result for CSV export, attaching the question text.
+    lastResult = Object.assign({}, result, { question: q });
+    // Show the Download CSV button when there is an answer to export.
+    if (result.rows.length) {
+      downloadCsvButton.classList.remove('hidden');
+    } else {
+      downloadCsvButton.classList.add('hidden');
+    }
+
+    addToHistory(q);
+
     resultsPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
@@ -363,4 +478,6 @@
     e.preventDefault();
     ask(questionInput.value);
   });
+  downloadCsvButton.addEventListener('click', downloadCurrentAnswer);
+  clearHistoryButton.addEventListener('click', clearHistory);
 })();

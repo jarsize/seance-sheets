@@ -79,7 +79,10 @@
   </section>
 
   <section class="panel hidden" id="results-panel" aria-label="Results">
-    <h2><span class="step-num">3</span> The spirits answer</h2>
+    <div class="results-header">
+      <h2><span class="step-num">3</span> The spirits answer</h2>
+      <button type="button" class="btn btn-secondary btn-sm hidden" id="download-csv-button">Download CSV</button>
+    </div>
     <p class="interpretation" id="interpretation"></p>
     <div class="results-grid">
       <div class="table-wrap" id="results-table-wrap">
@@ -90,6 +93,14 @@
       </div>
     </div>
     <p class="no-data-note hidden" id="no-data-note"></p>
+  </section>
+
+  <section class="panel hidden" id="history-panel" aria-label="Answer history">
+    <div class="history-header">
+      <h2 class="history-title">Past questions</h2>
+      <button type="button" class="btn btn-secondary btn-sm" id="clear-history-button">Clear history</button>
+    </div>
+    <ol class="history-list" id="history-list" reversed></ol>
   </section>
 
   <section class="panel hidden" id="help-panel" aria-label="What can I ask?">
